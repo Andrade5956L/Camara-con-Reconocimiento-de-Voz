@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cámara con Reconocimiento de Voz</title>
+  <style>
+    body {
+      font-family:'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+      background-image: linear-gradient(25deg,#fff703,rgb(27, 181, 30));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    video, canvas {
+      border-radius: 5px;
+      margin: 10px 0;
+      max-width: 90%;
+    }
+    button {
+      background: #03ff35;
+      color: rgb(20, 14, 14);
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #1c7700;
+    }
+    h1 {
+      color: #ffe9e9;
+    }
+    h2 {
+      color: #dbf803;
+      font-size: 24px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Cámara con reconocimiento de voz</h1>
+  <h2>Di la palabra "FOTO"</h2>
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" width="640" height="480"></canvas>
+  <button id="desbtn">Descargar la foto</button>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const desbtn = document.getElementById('desbtn');
+    async function iniciarCamara() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+      } catch (err) {
+        alert('No se pudo acceder a la cámara: ' + err);
+      }
+    }
+    iniciarCamara();
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Tu navegador no soporta la Web Speech API.");
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.start();
+      recognition.onresult = (event) => {
+        const texto = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+        console.log('Reconocido:', texto);
+        if (texto.includes('foto')) {
+          tomarFoto();
+        }
+      };
+      recognition.onerror = (event) => {
+        console.error('Error en reconocimiento:', event.error);
+      };
+    }
+    function tomarFoto() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+    desbtn.addEventListener('click', () => {
+      const enlace = document.createElement('a');
+      enlace.download = 'captura.png';
+      enlace.href = canvas.toDataURL('image/png');
+      enlace.click();
+    });
+  </script>
+</body>
+</html>
